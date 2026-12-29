@@ -2,6 +2,15 @@
 
 What's changed in flatpickr-ce since flatpickr 4.6.13, newest first. Fixes link the flatpickr issue or pull request they resolve.
 
+## 4.15.0
+
+- In range mode, a range picked on one day is written as both its dates, such as "2024-04-19 to 2024-04-19", instead of one, so the second click shows in the input, the value always splits into a start and an end, and a `dateFormat` such as `"m/Y"` no longer loses the end of a range within a month ([#7](https://github.com/colinli007/flatpickr-ce/issues/7), [#4](https://github.com/colinli007/flatpickr-ce/issues/4))
+
+Behavior changes to check when upgrading:
+
+- In range mode without `enableTime`, a range whose start and end format the same is written as both in the input, the `altInput` and the `dateStr` passed to the hooks, also within one month with monthSelect and within one year with yearSelect. Code that takes a value without the separator for a same-day range needs to accept both dates. To show a single date, rewrite the input's value in `onReady` and `onValueUpdate`.
+- One date given as a string (the input's value, `defaultDate`, `setDate`, typed text) still reads as a same-day range, and the input then shows both dates. With rangePlugin and `altInput`, the original input's value holds both dates; the two visible inputs are unchanged.
+
 ## 4.14.0
 
 - With `enableTime` and nothing selected, `set("defaultHour", …)`, `set("defaultMinute", …)` and `set("defaultSeconds", …)` put the new default time on the time inputs, so the next day picked gets it, instead of taking effect only after `clear()` ([#2015](https://github.com/flatpickr/flatpickr/issues/2015))
