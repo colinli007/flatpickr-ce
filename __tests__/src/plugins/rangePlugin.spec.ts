@@ -161,7 +161,7 @@ describe("rangePlugin", () => {
     expect((input.nextSibling as HTMLInputElement).value).toEqual("2017-10-25");
   });
 
-  // flatpickr writes a same-day range as its one date (flatpickr#3010)
+  // stored values hold a same-day range as its one date (flatpickr#3010)
   describe("preloading one date", () => {
     const sameDay = [new Date(2017, 9, 20), new Date(2017, 9, 20)];
 
@@ -210,7 +210,7 @@ describe("rangePlugin", () => {
       clickOutside();
       expect(fp.selectedDates).toEqual(sameDay);
       expect([input.value, fp._input.value, secondInput.value]).toEqual([
-        "2017-10-20",
+        "2017-10-20 to 2017-10-20",
         "20/10/2017",
         "20/10/2017",
       ]);

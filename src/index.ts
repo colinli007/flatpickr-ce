@@ -3017,8 +3017,8 @@ function FlatpickrInstance(
             .split(self.l10n.rangeSeparator)
             .map((date) => self.parseDate(date, format));
 
-          // getDateStr() writes a same-day range as its one date without
-          // enableTime (#1478): it reads back as both ends (#3010)
+          // Up to 4.14.0 a same-day range was written as its one date without
+          // enableTime (#1478): stored values read back as both ends (#3010)
           if (dates.length === 1 && !self.config.enableTime)
             dates.push(self.parseDate(inputDate, format));
 
@@ -3380,19 +3380,8 @@ function FlatpickrInstance(
       specificFormat ||
       (self.config.altInput ? self.config.altFormat : self.config.dateFormat);
 
-    // the filter doesn't take the array: Prototype.js 1.7.0's filter doesn't
-    // pass it (#2096)
-    const strs = self.selectedDates.map((dObj) =>
-      self.formatDate(dObj, format)
-    );
-
-    return strs
-      .filter(
-        (d, i) =>
-          self.config.mode !== "range" ||
-          self.config.enableTime ||
-          strs.indexOf(d) === i
-      )
+    return self.selectedDates
+      .map((dObj) => self.formatDate(dObj, format))
       .join(
         self.config.mode !== "range"
           ? self.config.conjunction

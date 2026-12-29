@@ -374,7 +374,7 @@ describe("flatpickr", () => {
         expect(fp.input.value).toEqual("2016-10-20 to 2016-10-22");
       });
 
-      it("writes a range picked on one day once", () => {
+      it("writes a range picked on one day with both its dates", () => {
         createInstance({ mode: "range" });
         fp.jumpToDate("2016-10-20");
         // the days are built again after a pick
@@ -386,7 +386,7 @@ describe("flatpickr", () => {
 
         clickOn(day());
         expect(fp.selectedDates).toHaveLength(2);
-        expect(fp.input.value).toEqual("2016-10-20");
+        expect(fp.input.value).toEqual("2016-10-20 to 2016-10-20");
       });
     });
   });
@@ -1730,9 +1730,72 @@ describe("flatpickr", () => {
       });
     });
 
-    // A same-day range is written as its one date without enableTime (#1478)
-    describe("a range written as one date (flatpickr#3010)", () => {
+    describe("a same-day range is written as both its dates (flatpickr-ce#7)", () => {
       const sameDay = [new Date(2024, 3, 19), new Date(2024, 3, 19)];
+
+      it("shows the second click on the day", () => {
+        createInstance({ mode: "range", defaultDate: ["2024-04-19"] });
+        expect(fp.input.value).toEqual("2024-04-19");
+
+        fp.open();
+        clickOn(fp.selectedDateElem!);
+        expect(fp.selectedDates).toEqual(sameDay);
+        expect(fp.input.value).toEqual("2024-04-19 to 2024-04-19");
+      });
+
+      it("in the input and altInput, with the locale's separator", () => {
+        createInstance({
+          mode: "range",
+          altInput: true,
+          altFormat: "d/m/Y",
+          locale: { rangeSeparator: " al " },
+          defaultDate: sameDay,
+        });
+        expect(fp.input.value).toEqual("2024-04-19 al 2024-04-19");
+        expect(fp.altInput!.value).toEqual("19/04/2024 al 19/04/2024");
+      });
+
+      it("keeps the end of a range whose dates format the same", () => {
+        createInstance({
+          mode: "range",
+          dateFormat: "m/Y",
+          defaultDate: [new Date(2026, 9, 1), new Date(2026, 9, 30)],
+        });
+        expect(fp.input.value).toEqual("10/2026 to 10/2026");
+      });
+
+      it("reads back as it was written", () => {
+        createInstance({ mode: "range", defaultDate: sameDay });
+        const input = document.createElement("input");
+        input.value = fp.input.value;
+
+        createInstance({ mode: "range" }, input);
+        expect(fp.selectedDates).toEqual(sameDay);
+        expect(fp.input.value).toEqual("2024-04-19 to 2024-04-19");
+      });
+
+      it("isn't taken for typed text on blur", () => {
+        const onChange = jest.fn();
+        createInstance({
+          mode: "range",
+          allowInput: true,
+          defaultDate: sameDay,
+          onChange,
+        });
+
+        fp.input.focus();
+        fp.input.blur();
+        expect(fp.selectedDates).toEqual(sameDay);
+        expect(fp.input.value).toEqual("2024-04-19 to 2024-04-19");
+        expect(onChange).not.toHaveBeenCalled();
+      });
+    });
+
+    // Up to 4.14.0 a same-day range was written as its one date (#1478), so
+    // stored values still hold it
+    describe("a range given as one date (flatpickr#3010)", () => {
+      const sameDay = [new Date(2024, 3, 19), new Date(2024, 3, 19)];
+      const bothDates = "2024-04-19 to 2024-04-19";
 
       const preloaded = (value: string, config: Options = {}) => {
         const input = document.createElement("input");
@@ -1746,19 +1809,14 @@ describe("flatpickr", () => {
         )!;
 
       it("reads back as both ends and outlives an outside click", () => {
-        createInstance({ mode: "range" });
-        fp.setDate(sameDay);
-        const written = fp.input.value;
-        expect(written).toEqual("2024-04-19");
-
         const onChange = jest.fn();
-        preloaded(written, { onChange });
+        preloaded("2024-04-19", { onChange });
         expect(fp.selectedDates).toEqual(sameDay);
 
         fp.open();
         pressOutside();
         expect(fp.selectedDates).toEqual(sameDay);
-        expect(fp.input.value).toEqual("2024-04-19");
+        expect(fp.input.value).toEqual(bothDates);
         expect(onChange).not.toHaveBeenCalled();
       });
 
@@ -1769,13 +1827,13 @@ describe("flatpickr", () => {
         fp.clear();
         fp.setDate("2024-04-19");
         expect(fp.selectedDates).toEqual(sameDay);
-        expect(fp.input.value).toEqual("2024-04-19");
+        expect(fp.input.value).toEqual(bothDates);
       });
 
       it("reads as both ends from the input with altInput", () => {
         preloaded("2024-04-19", { altInput: true, altFormat: "F j, Y" });
         expect(fp.selectedDates).toEqual(sameDay);
-        expect(fp.altInput!.value).toEqual("April 19, 2024");
+        expect(fp.altInput!.value).toEqual("April 19, 2024 to April 19, 2024");
 
         fp.open();
         pressOutside();
@@ -1806,7 +1864,7 @@ describe("flatpickr", () => {
           simulate("keydown", fp._input, { keyCode: 13 });
 
           expect(fp.selectedDates).toEqual(sameDay);
-          expect(fp.input.value).toEqual("2024-04-19");
+          expect(fp.input.value).toEqual(bothDates);
           expect(onChange).toHaveBeenCalledTimes(1);
 
           // the range is complete: a day picked next starts a new one
@@ -1820,12 +1878,12 @@ describe("flatpickr", () => {
           fp.input.blur();
 
           expect(fp.selectedDates).toEqual(sameDay);
-          expect(fp.input.value).toEqual("2024-04-19");
+          expect(fp.input.value).toEqual(bothDates);
           expect(onChange).toHaveBeenCalledTimes(1);
         });
       });
 
-      it("reads as the start with enableTime, which writes a same-day range as two", () => {
+      it("reads as the start with enableTime, which has always written both dates", () => {
         createInstance({ mode: "range", enableTime: true, allowInput: true });
         const start = new Date(2024, 3, 19, 10, 0);
 
